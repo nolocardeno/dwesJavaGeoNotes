@@ -1,6 +1,7 @@
 package com.example.geonotesteaching;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Scanner;
 
 /*
@@ -73,7 +74,10 @@ public class GeoNotes {
                     case 2 -> listNotes();
                     case 3 -> filterNotes();
                     case 4 -> exportNotesToJson();
-                    case 5 -> running = false;
+                    case 5 -> listarRecientes();
+                    case 6 -> busquedaAvanzada();
+                    case 7 -> mostrarLugar();
+                    case 8 -> running = false;
                     default -> System.out.println("❌ Opción no válida. Inténtalo de nuevo.");
                 }
             } catch (NumberFormatException e) {
@@ -93,7 +97,10 @@ public class GeoNotes {
         System.out.println("2. Listar todas las notas");
         System.out.println("3. Filtrar notas por palabra clave");
         System.out.println("4. Exportar notas a JSON (Text Blocks)");
-        System.out.println("5. Salir");
+        System.out.println("5. Listar recientes");
+        System.out.println("6. Buscar avanzada");
+        System.out.println("7. Mostrar lugar de notas.");
+        System.out.println("8. Salir");
         System.out.print("Elige una opción: ");
     }
 
@@ -129,7 +136,7 @@ public class GeoNotes {
              * Instant.now() (java.time) para timestamps — la API java.time es la recomendada desde Java 8.
              * attachment lo dejamos a null en este flujo simple; podrías pedirlo al usuario.
              */
-            var note = new Note(noteCounter++, title, content, geoPoint, Instant.now(), null);
+            var note = new Note(noteCounter++, title, content, geoPoint, Instant.now(), new Audio("song.mp3", 320));
             timeline.addNote(note);
             System.out.println("✅ Nota creada con éxito.");
         } catch (IllegalArgumentException e) {
@@ -199,6 +206,86 @@ public class GeoNotes {
 
         System.out.println("\n--- Exportando notas a JSON ---");
         System.out.println(json);
+    }
+
+    private static void listarRecientes() {
+        System.out.println("Indica la cantidad de notas recientes a mostrar: ");
+        int n = scanner.nextInt();
+        scanner.nextLine();
+
+        List<Note> listaNotas = timeline.latest(n);
+
+        for (Note note : listaNotas) {
+            System.out.println(note);
+        }
+    }
+
+    private static void busquedaAvanzada() {
+        System.out.println("Indica como quieres buscar:");
+        System.out.println("1. Rango latitud/longitud");
+        System.out.println("2. Palabra clave");
+
+        int num = scanner.nextInt();
+        scanner.nextLine();
+
+        if (num == 1) {
+            busquedaLatLong();
+        } else if (num == 2) {
+            busquedaPalabraClave();
+        } else {
+            System.out.println("Opción no válida");
+        }
+    }
+
+    private static void busquedaLatLong() {
+        String respuesta = "";
+        int min, max;
+
+        do {
+            System.out.println("Indica si quieres buscar por Latitud o Longitud (lat - lon):");
+            respuesta = scanner.next();
+
+            System.out.println("Indica el mínimo del rango:");
+            min = scanner.nextInt();
+            System.out.println("Indica el máximo del rango:");
+            max = scanner.nextInt();
+
+            scanner.nextLine();
+        } while ((!respuesta.equals("lat") || !respuesta.equals("lon")) && min > max);
+       
+        for (Long id : timeline.getNotes().keySet()) {
+
+            if ("lat".equals(respuesta)) {
+                double lat = timeline.getNote(id).location().lat();
+
+                if (lat <= max && lat >= min) {
+                    System.out.println(timeline.getNote(id));
+                }
+            } else if ("lon".equals(respuesta)) {
+                double lon = timeline.getNote(id).location().lon();
+
+                if (lon <= max && lon >= min) {
+                    System.out.println(timeline.getNote(id));
+                }
+            }
+        }
+    }
+
+    private static void busquedaPalabraClave() {
+        System.out.println("Indica la palabra clave:");
+        String palabra = scanner.nextLine();
+
+        for (Note nota : timeline.getNotes().values()) {
+            if (nota.title().contains(palabra) || nota.content().contains(palabra)) {
+                System.out.println(nota);
+            }
+        }
+    }
+
+    private static void mostrarLugar() {
+        for (Note note : timeline.getNotes().values()) {
+            System.out.println(note.title() + " - " + Match.where(note.location()));
+        }
     }
 
     private static void seedExamples() {
